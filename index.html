@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Audio Visualizer</title>
+    <style>
+        body { background: black; color: white; text-align: center; }
+    </style>
+</head>
+<body>
+    <input type="file" id="file" accept="audio/*">
+    <audio id="audio" controls></audio>
+    <br>
+    <canvas id="canvas" width="800" height="500"></canvas>
+    <br>
+    <img id="dancer" src="https://i.pinimg.com/originals/4b/b6/e3/4bb6e3c8788f77a07bd2a17acacb83e0.gif" width="150">
+
+    <script>
+        const file = document.getElementById("file");
+        const audio = document.getElementById("audio");
+        const canvas = document.getElementById("canvas");
+        const ctx = canvas.getContext("2d");
+        const dancer = document.getElementById("dancer");
+
+        let audioCtx, analyzer, data, wave;
+        let tiltLeft = true;
+
+        // Picture tilts left and right
+        dancer.style.transformOrigin = "bottom center";
+        setInterval(() => {
+            dancer.style.transform = tiltLeft ? "rotate(-20deg)" : "rotate(20deg)";
+            tiltLeft = !tiltLeft;
+        }, 500);
+
+        // Pulls up the song u uploadddddd
+        file.onchange = () => {
+            if (file.files.length) audio.src = URL.createObjectURL(file.files[0]);
+        };
+
+        // Connect the song to the pretty cool analyzer for ze music
+        audio.onplay = () => {
+            if (!audioCtx) {
+                audioCtx = new AudioContext();
+                analyzer = audioCtx.createAnalyser();
+                analyzer.fftSize = 256;
+                audioCtx.createMediaElementSource(audio).connect(analyzer);
+                analyzer.connect(audioCtx.destination);
+                data = new Uint8Array(analyzer.frequencyBinCount);
+                wave = new Uint8Array(analyzer.fftSize);
+                draw();
+            }
+            audioCtx.resume();
+        };
+
+        // Rainbow barsssssssss
+        function rainbow() {
+            for (let i = 0; i < 40; i++) {
+                const x = i * 20;
+                const height = data[i] / 2;
+
+                ctx.fillStyle = `hsl(${i * 9}, 100%, 50%)`;
+                ctx.fillRect(x, 0, 18, height);            // top
+                ctx.fillRect(x, 500 - height, 18, height); // bottom
+            }
+        }
+
+        // super sick electirc thingy in the middle
+        function electric() {
+            ctx.beginPath();
+            for (let i = 0; i <= 200; i++) {
+                const spark = Math.random() * 10 - 5;
+                ctx.lineTo(i * 4, 122 + wave[i] + spark);
+            }
+            ctx.strokeStyle = "cyan";
+            ctx.lineWidth = 3;
+            ctx.shadowColor = "cyan";
+            ctx.shadowBlur = 20;
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+        }
+
+        // Redraw
+        function draw() {
+            requestAnimationFrame(draw);
+            analyzer.getByteFrequencyData(data);
+            analyzer.getByteTimeDomainData(wave);
+
+            ctx.clearRect(0, 0, 800, 500);
+            rainbow();
+            electric();
+        }
+    </script>
+</body>
+</html>
